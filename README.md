@@ -7,7 +7,6 @@ TaskFlow is a simple task manager I made for a university project. It showcases 
 
 
 
-https://github.com/user-attachments/assets/e6b3a2b6-3409-4cf9-a12a-3aa5c67566c0
 
 
 ## Features
