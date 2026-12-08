@@ -1,89 +1,86 @@
 # TaskFlow
 
-> Simple PHP task manager (school project) — manage tasks, notes, archives, calendar and timer.
+TaskFlow is a simple task manager I made for a university project. It showcases my understanding of PHP, CSS and interface design, connecting an application to a database, and troubleshooting a web project.
+
+![TaskFlow demo](demo/taskflow-demo.gif)
+
+▶️ **[Watch the full demo video (2 min, 1080p)](demo/taskflow-demo.mp4)**
 
 ## Features
-- User registration and login
-- Add, edit, delete and archive tasks
-- Notes on dashboard
-- Task filtering, sorting and search
-- Notifications and timer pages (UI present)
-- Responsive front-end using CSS and Font Awesome
 
-## Quick Start (Local)
-Requirements: PHP (7.4+), MySQL/MariaDB, a web server (Apache via XAMPP/LAMP/WAMP)
+- **Accounts** — register, sign in, and update your details or delete your account in Settings
+- **Dashboard** — a greeting, a live clock, and quick notes you can add and delete without reloading the page
+- **Tasks** — add, edit, delete, search, sort, and filter tasks by priority and status
+- **Archive** — move finished tasks to the archive, then restore or delete them later
+- **Calendar** — a year overview and a month view that shows each task on its due date
+- **Notifications** — reminders for tasks due tomorrow or in 7 days
+- **Timer** — a stopwatch for focused work sessions
 
-1. Clone or copy the project into your web server document root (e.g. `htdocs/TaskFlow`).
-2. Import or create the database:
+## Tech stack
 
-   - Default database connection is configured in [TaskFlowDB.php](TaskFlowDB.php). Update credentials if needed.
+- **PHP** — page logic, forms, sessions, and database queries
+- **MySQL/MariaDB** — users, tasks, notes, archives, and notifications
+- **HTML and CSS** — page structure and design
+- **JavaScript** — interactive controls and asynchronous actions
+- **XAMPP/Apache** — local web server and PHP runtime
 
-   - Create database and tables (example SQL):
+## How it works
 
-```sql
-CREATE DATABASE taskflow;
-USE taskflow;
+1. A user registers or signs in.
+2. PHP checks the account and keeps the user signed in with a session.
+3. The user manages tasks, notes, calendar, notifications, and settings.
+4. PHP reads or updates the data in MySQL through the shared `TaskFlowDB.php` connection.
+5. The browser displays the returned page using its CSS and JavaScript.
+6. A scheduled PHP script checks for tasks due in 7 days or 1 day and saves reminders to the database.
 
-CREATE TABLE users (
-  id INT AUTO_INCREMENT PRIMARY KEY,
-  username VARCHAR(100) NOT NULL UNIQUE,
-  email VARCHAR(255) NOT NULL UNIQUE,
-  password VARCHAR(255) NOT NULL
-);
+## Run the project with XAMPP
 
-CREATE TABLE tasks (
-  id INT AUTO_INCREMENT PRIMARY KEY,
-  task_name VARCHAR(255),
-  category VARCHAR(100),
-  due_date DATE,
-  priority VARCHAR(20),
-  status VARCHAR(50),
-  description TEXT,
-  users_id INT,
-  FOREIGN KEY (users_id) REFERENCES users(id) ON DELETE CASCADE
-);
+1. Install XAMPP with **Apache** and **MySQL**.
+2. Copy the project folder into `xampp/htdocs` and name it `TaskFlow`.
+3. Open the XAMPP Control Panel and start **Apache** and **MySQL**.
+4. Create the database:
+   - Open `http://localhost/phpmyadmin`.
+   - Select **Import**, choose `schema.sql`, and import it.
+   - **Warning:** importing `schema.sql` drops and recreates the TaskFlow tables, deleting existing TaskFlow data.
+5. In phpMyAdmin's SQL tab, create the app's database account. Replace the example password with your own:
 
-CREATE TABLE archives LIKE tasks;
+   ```sql
+   CREATE USER 'taskflow_app'@'localhost' IDENTIFIED BY 'choose-a-unique-password';
+   GRANT SELECT, INSERT, UPDATE, DELETE ON taskflow.* TO 'taskflow_app'@'localhost';
+   ```
 
-CREATE TABLE notes (
-  id INT AUTO_INCREMENT PRIMARY KEY,
-  note_text TEXT,
-  users_id INT,
-  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-  FOREIGN KEY (users_id) REFERENCES users(id) ON DELETE CASCADE
-);
-```
+6. Give Apache the database credentials:
+   - Open `xampp/apache/conf/extra/httpd-xampp.conf`.
+   - Add these lines inside the existing `<IfModule env_module>` section. Use the same password as in step 5.
 
-3. Ensure `TaskFlowDB.php` has correct DB credentials (default: `localhost`, `root`, `1234`, `taskflow`).
-4. Start your web server and open the app in a browser, e.g. `http://localhost/TaskFlow/`.
+   ```apache
+   SetEnv TASKFLOW_DB_USER "taskflow_app"
+   SetEnv TASKFLOW_DB_PASSWORD "choose-a-unique-password"
+   SetEnv TASKFLOW_DB_HOST "localhost"
+   SetEnv TASKFLOW_DB_NAME "taskflow"
+   ```
 
-## Important Files
-- [TaskFlowDB.php](TaskFlowDB.php): database connection
-- [dashboard.php](dashboard.php), [Tasks.php](Tasks.php), [AddTask.php](AddTask.php): main app pages
-- CSS files: `*.css` for styling
-- `images/` contains logos and assets
+   - Also add `TASKFLOW_DB_USER` and `TASKFLOW_DB_PASSWORD` to your Windows user environment variables so the scheduled PHP command can connect to MySQL. `TASKFLOW_DB_HOST` and `TASKFLOW_DB_NAME` are optional for the defaults shown above.
+   - Keep real credentials out of the project files. Save the Apache config and restart Apache.
+7. Open `http://localhost/TaskFlow/register.php` to create an account. After that, sign in at `http://localhost/TaskFlow/login.php`.
 
-## Notes & Next Steps
-- Add a `.gitignore` to exclude local configs and credentials.
-- A database schema is included in [schema.sql](schema.sql) for easy setup/import.
-- Consider adding an example environment file (e.g. `.env.example`) and a `schema.sql` import guide.
-- Improve security: validate/sanitize inputs, use prepared statements consistently, add CSRF protection and input rate-limiting.
+## Automatic reminders (optional)
 
-## Contributing
-Contributions are welcome — thank you!
+Reminders are saved in the Notifications page; the app does not send email or browser push notifications. To generate them automatically on Windows, create a daily task in **Task Scheduler**:
 
-- Fork the repo and create a feature branch: `git checkout -b feature/my-change`.
-- Run the app locally and make your changes.
-- Keep changes focused and add tests where appropriate.
-- Commit with clear messages and open a pull request to `main`.
+1. Set it to run daily at 8:00 AM, and enable **Run task as soon as possible after a scheduled start is missed**.
+2. Set **Program/script** to your XAMPP `php.exe` (for example, `C:\xampp\php\php.exe`).
+3. Set **Add arguments** to the full path of `CheckDueDate.php` (for example, `C:\xampp\htdocs\TaskFlow\CheckDueDate.php`).
+4. Set **Start in** to the TaskFlow folder. Run it as the same Windows account that has the database environment variables configured.
 
-To import the included schema locally:
+The checker skips completed tasks and avoids duplicate reminders. See `TaskFlowDB.php` for the environment variable names used by the database connection.
 
-```bash
-mysql -u root -p < schema.sql
-```
+## Troubleshooting
 
-Then update database credentials in [TaskFlowDB.php](TaskFlowDB.php) as needed.
+- **Database credentials are not configured:** check the four `SetEnv` lines in Apache's `httpd-xampp.conf`, then restart Apache.
+- **Access denied:** confirm the app username and password match the MySQL account from step 5.
+- **Database or table not found:** import `schema.sql` into the `taskflow` database.
 
 ---
-Made with ❤️ by Nouf — Fictional university project.
+
+Made by Nouf for a university project.
