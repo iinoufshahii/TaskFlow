@@ -1,16 +1,6 @@
 <?php
-// Database connection
-$servername = "localhost";
-$username = "root";
-$password = "1234";
-$database = "taskflow";
-
-$conn = new mysqli($servername, $username, $password, $database);
-
-// Check connection
-if ($conn->connect_error) {
-    die("Connection failed: " . $conn->connect_error);
-}
+// Use the shared database connection to fetch and update the signed-in user's task.
+include 'TaskFlowDB.php';
 
 // Assume session is started, and the user is logged in with their user_id in the session
 session_start();

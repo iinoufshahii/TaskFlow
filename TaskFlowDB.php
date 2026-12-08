@@ -1,16 +1,18 @@
 <?php
-$servername = "localhost"; // Change if needed
-$username = "root";
-$password = "1234";
-$database = "taskflow";
+// Shared database connection; credentials are provided by the web-server environment.
+$servername = getenv('TASKFLOW_DB_HOST') ?: 'localhost';
+$username = getenv('TASKFLOW_DB_USER');
+$password = getenv('TASKFLOW_DB_PASSWORD');
+$database = getenv('TASKFLOW_DB_NAME') ?: 'taskflow';
 
-// Create connection
+if ($username === false || $username === '' || $password === false || $password === '') {
+    throw new RuntimeException(
+        'Database credentials are not configured. Set TASKFLOW_DB_USER and TASKFLOW_DB_PASSWORD.'
+    );
+}
+
 $conn = new mysqli($servername, $username, $password, $database);
-
-// Check connection
 if ($conn->connect_error) {
-    die("Connection failed: " . $conn->connect_error);
-} 
-
-
+    throw new RuntimeException('Database connection failed: ' . $conn->connect_error);
+}
 ?>
