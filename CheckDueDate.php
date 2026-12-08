@@ -1,84 +1,78 @@
 <?php
-session_start();
+// Generate one-day and seven-day reminders for the signed-in user or all users from the CLI scheduler.
+date_default_timezone_set('Asia/Kuala_Lumpur');
+
+$isCli = PHP_SAPI === 'cli';
+$userId = null;
+if (!$isCli) {
+    session_start();
+    if (!isset($_SESSION['user_id'])) {
+        http_response_code(401);
+        exit('Please sign in to check reminders.');
+    }
+    $userId = (int) $_SESSION['user_id'];
+}
+
 include 'TaskFlowDB.php';
 
-if (!isset($_SESSION['user_id'])) {
-    exit("User not logged in");
+$oneDayAway = date('Y-m-d', strtotime('+1 day'));
+$sevenDaysAway = date('Y-m-d', strtotime('+7 days'));
+$sql = "SELECT id, task_name, due_date, users_id
+        FROM tasks
+        WHERE due_date IN (?, ?) AND status <> 'Completed'";
+if (!$isCli) {
+    $sql .= ' AND users_id = ?';
 }
+$sql .= ' ORDER BY due_date, id';
 
-$users_id = $_SESSION['user_id'];  // Corrected column name
-$current_date = date("Y-m-d");
-$tomorrow = date("Y-m-d", strtotime("+1 day"));
-$one_week_later = date("Y-m-d", strtotime("+7 days"));
-
-// Check database connection
-if ($conn->connect_error) {
-    die("Database connection failed: " . $conn->connect_error);
+$taskStatement = $conn->prepare($sql);
+if ($isCli) {
+    $taskStatement->bind_param('ss', $oneDayAway, $sevenDaysAway);
+} else {
+    $taskStatement->bind_param('ssi', $oneDayAway, $sevenDaysAway, $userId);
 }
+$taskStatement->execute();
+$tasks = $taskStatement->get_result();
+$createdCount = 0;
+$existingCount = 0;
 
-// Get tasks that are due today, tomorrow, in 1 week, or overdue
-$sql = "SELECT id, task_name, due_date FROM tasks WHERE users_id = ? 
-        AND (due_date = ? OR due_date = ? OR due_date = ? OR due_date < ?)";
-$stmt = $conn->prepare($sql);
-if (!$stmt) {
-    die("Prepare failed: " . $conn->error);
-}
-
-$stmt->bind_param("issss", $users_id, $current_date, $tomorrow, $one_week_later, $current_date);
-$stmt->execute();
-$result = $stmt->get_result();
-
-while ($row = $result->fetch_assoc()) {
-    $task_name = $row["task_name"];
-    $due_date = $row["due_date"];
-
-    // Determine notification message
-    if ($due_date == $current_date) {
-        $message = "Your task '$task_name' is due today! ⏳";
-    } elseif ($due_date == $tomorrow) {
-        $message = "Reminder: Your task '$task_name' is due tomorrow. 📅";
-    } elseif ($due_date < $current_date) {
-        $message = "Your task '$task_name' is overdue! ❗";
-    } elseif ($due_date == $one_week_later) {
-        $message = "Reminder: Your task '$task_name' is due in one week. 🗓️";
-    }
-
-    // Prevent duplicate notifications
-    $check_sql = "SELECT id FROM notifications WHERE users_id = ? AND message = ?";
-    $check_stmt = $conn->prepare($check_sql);
-    if (!$check_stmt) {
-        die("Check Prepare failed: " . $conn->error);
-    }
-
-    $check_stmt->bind_param("is", $users_id, $message);
-    $check_stmt->execute();
-    $check_stmt->store_result();
-
-    if ($check_stmt->num_rows == 0) {
-        // Insert notification (Fixed column names and query structure)
-        $insert_sql = "INSERT INTO notifications (title, message, created_at, users_id) VALUES ('Task Reminder', ?, NOW(), ?)";
-        $insert_stmt = $conn->prepare($insert_sql);
-        
-        if (!$insert_stmt) {
-            die("Insert Prepare failed: " . $conn->error);
-        }
-
-        $insert_stmt->bind_param("si", $message, $users_id);
-
-        if (!$insert_stmt->execute()) {
-            die("Error inserting notification: " . $insert_stmt->error);
-        } else {
-            echo "Notification added: $message <br>";  // Debugging output
-        }
-
-        $insert_stmt->close();
+while ($task = $tasks->fetch_assoc()) {
+    if ($task['due_date'] === $oneDayAway) {
+        $message = "Reminder: Your task '{$task['task_name']}' is due tomorrow. 📅";
     } else {
-        echo "Notification already exists: $message <br>";  // Debugging output
+        $message = "Reminder: Your task '{$task['task_name']}' is due in 7 days. 🗓️";
+    }
+    $taskUserId = (int) $task['users_id'];
+
+    $checkStatement = $conn->prepare(
+        'SELECT id FROM notifications WHERE users_id = ? AND message = ? LIMIT 1'
+    );
+    $checkStatement->bind_param('is', $taskUserId, $message);
+    $checkStatement->execute();
+    $checkStatement->store_result();
+
+    if ($checkStatement->num_rows === 0) {
+        $insertStatement = $conn->prepare(
+            "INSERT INTO notifications (title, message, created_at, users_id)
+             VALUES ('Task Reminder', ?, NOW(), ?)"
+        );
+        $insertStatement->bind_param('si', $message, $taskUserId);
+        $insertStatement->execute();
+        $insertStatement->close();
+        $createdCount++;
+    } else {
+        $existingCount++;
     }
 
-    $check_stmt->close();
+    $checkStatement->close();
 }
 
-$stmt->close();
+$taskStatement->close();
 $conn->close();
+
+if ($isCli) {
+    echo "Reminder check complete. Created: $createdCount; already present: $existingCount." . PHP_EOL;
+} else {
+    echo "Reminder check complete. Created: $createdCount; already present: $existingCount.";
+}
 ?>
