@@ -1,4 +1,5 @@
 <?php
+// Delete selected tasks or archived tasks and return the result as JSON.
 session_start(); 
 include 'TaskFlowDB.php';
 

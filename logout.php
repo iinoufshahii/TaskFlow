@@ -1,4 +1,5 @@
 <?php
+// End the current session before returning the user to the login page.
 session_start();
 session_destroy();
 ?>

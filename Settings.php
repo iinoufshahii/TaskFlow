@@ -1,4 +1,5 @@
 <?php
+// Update the current user's profile/password or delete their account.
 session_start();
 include 'TaskFlowDB.php';
 

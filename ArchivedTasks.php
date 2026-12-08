@@ -1,4 +1,5 @@
 <?php
+// Show the user's archived tasks and handle restore requests from the page.
 session_start();  // Start the session
 
 // Ensure user is logged in

@@ -1,4 +1,5 @@
 <?php
+// Delete a notification belonging to the current user and return a JSON result.
 session_start();
 include 'TaskFlowDB.php';
 

@@ -1,5 +1,5 @@
 <?php
-
+// The stopwatch runs in the browser and does not persist timing data in the database.
 ?>
 
 <!DOCTYPE html>

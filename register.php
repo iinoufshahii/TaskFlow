@@ -1,4 +1,5 @@
 <?php
+// Create an account with a hashed password, then start its signed-in session.
 session_start();
 include 'TaskFlowDB.php'; // Database connection
 

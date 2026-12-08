@@ -1,4 +1,5 @@
 <?php
+// Load only the signed-in user's notifications for display.
 session_start();
 include 'TaskFlowDB.php';
 

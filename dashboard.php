@@ -1,4 +1,5 @@
 <?php
+// Load the signed-in user's profile and notes; POST requests handle note actions.
 session_start();  // Start the session
 
 // Ensure user is logged in

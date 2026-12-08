@@ -1,4 +1,5 @@
 <?php
+// Validate the signed-in owner, then insert a task submitted by the add-task form.
 session_start();  // Start the session
 
 // Ensure user is logged in

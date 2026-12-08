@@ -1,4 +1,5 @@
 <?php
+// List and filter the user's tasks; archive requests return JSON after a DB transaction.
 session_start();  // Start the session
 
 // Ensure user is logged in

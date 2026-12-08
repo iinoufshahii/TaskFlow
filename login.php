@@ -1,4 +1,5 @@
 <?php
+// Authenticate the submitted credentials and store the user's ID in the session.
 session_start();
 include 'TaskFlowDB.php'; // Database connection
 
