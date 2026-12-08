@@ -2,10 +2,6 @@
 
 TaskFlow is a simple task manager I made for a university project. It showcases my understanding of PHP, CSS and interface design, connecting an application to a database, and troubleshooting a web project.
 
-![TaskFlow demo](demo/taskflow-demo.gif)
-
-▶️ **[Watch the full demo video (2 min, 1080p)](demo/taskflow-demo.mp4)**
-
 ## Features
 
 - **Accounts** — register, sign in, and update your details or delete your account in Settings
